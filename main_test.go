@@ -128,6 +128,7 @@ func TestRunListenFailure(t *testing.T) {
 }
 
 func TestOpenBrowserUsesStarter(t *testing.T) {
+	t.Serial()
 	oldStarter := browserStarter
 	defer func() { browserStarter = oldStarter }()
 
@@ -143,6 +144,7 @@ func TestOpenBrowserUsesStarter(t *testing.T) {
 }
 
 func TestOpenBrowserStarterError(t *testing.T) {
+	t.Serial()
 	oldStarter := browserStarter
 	defer func() { browserStarter = oldStarter }()
 
