@@ -73,8 +73,7 @@ func TestInjectLivereload(t *testing.T) {
 }
 
 func TestEncodeReloadPayload(t *testing.T) {
-	// Empty batch — always emits an object with an empty array, never
-	// null, so the browser parser doesn't need a null check.
+	// Empty batch — always emits an object with an empty array, never null.
 	assert.Equal(t, `{"changes":[]}`, encodeReloadPayload(nil))
 	assert.Equal(t, `{"changes":[]}`, encodeReloadPayload([]reloadEvent{}))
 
@@ -113,8 +112,7 @@ func TestReloadHubBroadcast(t *testing.T) {
 		t.Fatal("ch2 did not receive broadcast")
 	}
 
-	// Coalescing: a second broadcast before the first is read replaces
-	// the pending batch rather than stacking up or being dropped.
+	// Coalescing.
 	hub.broadcast([]reloadEvent{{Path: "old.html", Op: "WRITE"}})
 	latest := []reloadEvent{{Path: "new.html", Op: "CREATE"}}
 	hub.broadcast(latest)
@@ -184,9 +182,7 @@ func TestHTMLInjectingWriterNonHTML(t *testing.T) {
 }
 
 func TestHTMLInjectingWriterHEADEmptyBody(t *testing.T) {
-	// Simulate a HEAD response: WriteHeader is called, Write is never
-	// called, so the buffer is empty. finish() must not inject the tag
-	// (which would send a bogus body and bogus Content-Length).
+	// Simulate a HEAD response: WriteHeader is called, Write is never called, so the buffer is empty. finish() must not inject the tag.
 	rec := httptest.NewRecorder()
 	iw := &htmlInjectingWriter{ResponseWriter: rec}
 	iw.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -198,7 +194,7 @@ func TestHTMLInjectingWriterHEADEmptyBody(t *testing.T) {
 }
 
 func TestHTMLInjectingWriterImplicitWriteHeader(t *testing.T) {
-	// Write without an explicit WriteHeader — should default to 200.
+	// Write without an explicit WriteHeader — should default to a set limit.
 	rec := httptest.NewRecorder()
 	iw := &htmlInjectingWriter{ResponseWriter: rec}
 	iw.Header().Set("Content-Type", "text/plain")

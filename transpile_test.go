@@ -49,8 +49,7 @@ func TestTranspileDisabledServesRaw(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "app.ts"), []byte(src), 0o644))
 
 	hub := newReloadHub()
-	// transpileEnabled = false: the file server serves the bytes verbatim,
-	// with the registered .ts MIME type.
+	// transpileEnabled = false: the file server serves the bytes verbatim, with the registered .ts MIME type.
 	registerMimeTypes()
 	srv := newServer(dir, false, hub, true, false)
 	ts := httptest.NewServer(srv)
@@ -73,8 +72,6 @@ func TestTranspileErrorIsVisibleInBrowser(t *testing.T) {
 	defer ts.Close()
 
 	status, ct, body := get(t, ts.URL, "/bad.ts")
-	// Still a 200 JS module so the browser runs it and surfaces the error,
-	// rather than a silent 500 or broken script.
 	assert.Equal(t, http.StatusOK, status)
 	assert.Contains(t, ct, "javascript")
 	assert.Contains(t, body, "throw new Error(")
@@ -97,9 +94,7 @@ func TestTranspileRejectsPathTraversal(t *testing.T) {
 	hub := newReloadHub()
 	srv := newServer(dir, false, hub, true, true)
 
-	// A raw request can carry a ".." path that an http.Client would otherwise
-	// collapse. It must be canonicalized to within root (here: a nonexistent
-	// file) and never read outside it.
+	// A raw request can carry a ".." path that an http.Client would otherwise collapse.
 	req := httptest.NewRequest(http.MethodGet, "http://x/", nil)
 	req.URL.Path = "/../../etc/passwd.ts"
 	rec := httptest.NewRecorder()

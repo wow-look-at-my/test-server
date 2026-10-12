@@ -63,10 +63,8 @@ func watchTree(ctx context.Context, root string, followSymlinks bool, debounce t
 				Path: relPathForWire(root, ev.Name),
 				Op:   opString(ev.Op),
 			})
-			// Always reset to implement trailing-edge debounce: the
-			// window extends as long as events keep arriving. Stop
-			// + drain before Reset to avoid the race where the
-			// timer has fired but nobody's read from C yet.
+			// Always reset to implement trailing-edge debounce: the window extends as
+			// long as events keep arriving.
 			if !timer.Stop() {
 				select {
 				case <-timer.C:
@@ -121,9 +119,8 @@ func opString(op fsnotify.Op) string {
 	return strings.Join(parts, "|")
 }
 
-// relPathForWire returns path relative to root with forward-slash
-// separators, suitable for logging and the SSE JSON payload. Falls back
-// to the original path (also forward-slashed) if relativization fails.
+// relPathForWire returns path relative to root with forward-slash separators,
+// suitable for logging and the SSE JSON payload.
 func relPathForWire(root, path string) string {
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
@@ -133,11 +130,7 @@ func relPathForWire(root, path string) string {
 }
 
 // walkDirs walks the tree rooted at root and invokes add(dir) for every
-// directory it finds. When followSymlinks is true, symlinked directories are
-// traversed too (a cycle-detection map keeps us from looping forever).
-// When false, symlinked directories are skipped entirely to match safeFS.
-// .git and node_modules are always skipped to avoid pathological watch
-// counts — those directories are still served, just not watched.
+// directory it finds.
 func walkDirs(root string, followSymlinks bool, add func(string)) error {
 	visited := make(map[string]bool)
 	return walkDirsRec(root, followSymlinks, add, visited)
@@ -187,11 +180,8 @@ func walkDirsRec(dir string, followSymlinks bool, add func(string), visited map[
 	return nil
 }
 
-// shouldIgnoreEvent filters out churn from common editor save strategies
-// so that editing one file doesn't trigger a storm of reloads. Editors
-// typically touch several files around every save (backups, lock files,
-// swap files, atomic-rename dance, etc.); we want to ignore those and
-// only react to the real content change.
+// shouldIgnoreEvent filters out churn from common editor save strategies so
+// that editing one file doesn't trigger a storm of reloads.
 func shouldIgnoreEvent(path string) bool {
 	base := filepath.Base(path)
 	switch {
@@ -210,13 +200,7 @@ func shouldIgnoreEvent(path string) bool {
 	case strings.HasSuffix(base, ".swp"), strings.HasSuffix(base, ".swx"):
 		return true
 
-	// "4913": vim's atomic-save probe. When `:w`ing a file, vim first
-	// creates a file literally named "4913" (or 4914, 4915, ... if
-	// 4913 already exists) in the target directory to test whether it
-	// can write there. If the probe succeeds, vim deletes it and
-	// performs the real atomic rename. See vim source: src/fileio.c,
-	// function vim_create_and_check_writeable(). We ignore the probe
-	// so saves don't produce a spurious extra reload.
+	// "4913": vim's atomic-save probe.
 	case base == "4913":
 		return true
 	}
