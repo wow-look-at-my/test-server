@@ -20,29 +20,17 @@ const (
 	livereloadJSPath = "/__livereload/client.js"
 )
 
-// livereloadClientJS is the client-side livereload script, embedded from
-// livereload_client.js. It's served at livereloadJSPath and a <script> tag
-// referencing it gets injected into every HTML response. The script opens
-// an SSE connection to livereloadPath and reloads the page on any message.
-//
 //go:embed livereload_client.js
 var livereloadClientJS string
 
-// reloadEvent is one changed-file notification sent to browser clients:
-// its path relative to the serve root (forward-slash separated) and the
-// fsnotify operation that triggered it (CREATE|WRITE|REMOVE|RENAME|CHMOD,
-// possibly multiple bits joined with "|"). The watcher stringifies the
-// fsnotify.Op before handing events here so this file stays fsnotify-free.
+// reloadEvent is one changed-file notification sent to browser clients.
 type reloadEvent struct {
 	Path string `json:"path"`
 	Op   string `json:"op"`
 }
 
 // reloadHub is a fan-out of reload notifications to all connected SSE
-// clients. Each broadcast carries the list of changed files for that
-// debounce window. Sends are non-blocking and coalesce — if a subscriber
-// hasn't drained its pending batch yet, the newer batch replaces it so
-// clients always see the most recent state rather than a stale one.
+// clients.
 type reloadHub struct {
 	mu     sync.Mutex
 	subs   set.Set[chan []reloadEvent]
@@ -76,8 +64,6 @@ func (h *reloadHub) broadcast(changes []reloadEvent) {
 	defer h.mu.Unlock()
 	for ch := range h.subs.All() {
 		// Drain any stale pending batch first, then send the latest.
-		// Buffer is 1, so this keeps the newest changes instead of
-		// dropping them on the floor.
 		select {
 		case <-ch:
 		default:
@@ -148,10 +134,7 @@ func (s *server) handleLivereload(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// encodeReloadPayload returns the SSE `data:` body for a reload batch. The
-// wire format is `{"changes":[{"path":"...","op":"..."},...]}` — always an
-// object with a `changes` array, even when empty, so the client parser
-// doesn't have to special-case anything.
+// encodeReloadPayload returns the SSE `data:` body for a reload batch.
 func encodeReloadPayload(changes []reloadEvent) string {
 	if changes == nil {
 		changes = []reloadEvent{}
@@ -160,9 +143,7 @@ func encodeReloadPayload(changes []reloadEvent) string {
 		Changes []reloadEvent `json:"changes"`
 	}{changes})
 	if err != nil {
-		// json.Marshal on these fixed types cannot fail in practice,
-		// but if it ever does, fall back to a minimal valid payload so
-		// the client still reloads.
+		// json.Marshal on these fixed types cannot fail in practice, but if it ever does, fall back to a minimal valid payload.
 		return `{"changes":[]}`
 	}
 	return string(b)
@@ -170,7 +151,6 @@ func encodeReloadPayload(changes []reloadEvent) string {
 
 // htmlInjectingWriter buffers the body of HTML responses and injects the
 // livereload script tag before flushing them to the real ResponseWriter.
-// Non-HTML responses pass straight through without buffering.
 type htmlInjectingWriter struct {
 	http.ResponseWriter
 	wroteHeader bool
@@ -208,8 +188,7 @@ func (w *htmlInjectingWriter) finish() error {
 	if !w.wroteHeader || !w.isHTML {
 		return nil
 	}
-	// No body was written (HEAD, 304, range response with no match, etc.).
-	// Don't inject anything — just forward the status we held back.
+	// Don't inject anything — forward the status we held back.
 	if w.buf.Len() == 0 {
 		w.ResponseWriter.WriteHeader(w.status)
 		return nil
@@ -231,8 +210,7 @@ func isHTMLContentType(ct string) bool {
 func injectLivereload(body []byte) []byte {
 	tag := []byte(`<script src="` + livereloadJSPath + `"></script>`)
 	if idx := indexFoldASCII(body, []byte("</body>")); idx >= 0 {
-		// Build via append (no pre-sized make with a summed length, which a
-		// static analyzer flags as a possible allocation-size overflow).
+		// Build via append (no pre-sized make with a summed length, which a static analyzer flags as a possible allocation-size overflow).
 		out := append([]byte{}, body[:idx]...)
 		out = append(out, tag...)
 		out = append(out, body[idx:]...)
@@ -242,7 +220,7 @@ func injectLivereload(body []byte) []byte {
 }
 
 // indexFoldASCII finds the first case-insensitive occurrence of sub in s,
-// for ASCII bytes only. Returns -1 if not found.
+// for ASCII bytes only.
 func indexFoldASCII(s, sub []byte) int {
 	if len(sub) == 0 {
 		return 0

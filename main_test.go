@@ -16,9 +16,7 @@ import (
 )
 
 func TestRootCmdFlagsDefaults(t *testing.T) {
-	// DefValue is the default string cobra/pflag recorded at registration
-	// time, independent of whatever the bound pointer currently holds. We
-	// want to verify the advertised defaults, not the live values.
+	// DefValue is the default string cobra/pflag recorded at registration time.
 	f := rootCmd.Flags()
 	assert.Equal(t, "0", f.Lookup("port").DefValue)
 	assert.Equal(t, "127.0.0.1", f.Lookup("host").DefValue)
@@ -70,7 +68,6 @@ func TestRunServesAndShutsDown(t *testing.T) {
 	opener := func(u string) { openedURL = u }
 
 	// Listen on our own so we can learn the port before run() starts.
-	// We'll work around this by just polling for the listening socket.
 	ctx, cancel := context.WithCancel(context.Background())
 	runDone := make(chan error, 1)
 	go func() { runDone <- run(ctx, cfg, root, opener) }()
@@ -128,6 +125,7 @@ func TestRunListenFailure(t *testing.T) {
 }
 
 func TestOpenBrowserUsesStarter(t *testing.T) {
+	t.Serial()
 	oldStarter := browserStarter
 	defer func() { browserStarter = oldStarter }()
 
@@ -143,6 +141,7 @@ func TestOpenBrowserUsesStarter(t *testing.T) {
 }
 
 func TestOpenBrowserStarterError(t *testing.T) {
+	t.Serial()
 	oldStarter := browserStarter
 	defer func() { browserStarter = oldStarter }()
 
