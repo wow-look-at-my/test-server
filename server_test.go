@@ -123,7 +123,6 @@ func TestServerFollowSymlinksOff(t *testing.T) {
 	// File inside root: should be served.
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "inside.txt"), []byte("ok"), 0o644))
 
-	// Symlink pointing outside root: should 404.
 	outside := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("nope"), 0o644))
 
@@ -186,7 +185,6 @@ func TestServerLivereloadDisabled(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.NotContains(t, string(body), livereloadJSPath)
 
-	// Livereload endpoints should 404 (no such file on disk).
 	resp, err = http.Get(ts.URL + livereloadJSPath)
 	require.Nil(t, err)
 	resp.Body.Close()

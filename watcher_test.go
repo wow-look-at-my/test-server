@@ -71,11 +71,7 @@ func TestWalkDirsFollowsSymlinks(t *testing.T) {
 	}))
 
 	sort.Strings(got)
-	// With follow on, we expect the root plus "linked". filepath.WalkDir
-	// does not recurse into symlinked directories by default, so "linked"
-	// itself shows up but "linked/inner" does not — that's fine, the file
-	// server still serves files under linked/ because http.Dir resolves
-	// the symlink on access.
+	// With follow on, we expect the root plus "linked". filepath.WalkDir does not recurse into symlinked directories by default.
 	assert.GreaterOrEqual(t, len(got), 2)
 
 }
@@ -118,8 +114,7 @@ func TestWatchTreeBroadcastsOnWrite(t *testing.T) {
 	select {
 	case got := <-sub:
 		require.NotEmpty(t, got)
-		// Path should be relative (no leading slash or drive) and
-		// contain the file we wrote.
+		// Path should be relative (no leading slash or drive) and contain the file we wrote.
 		var found bool
 		for _, ev := range got {
 			if ev.Path == "a.txt" {
@@ -145,16 +140,14 @@ func TestWatchTreeTrailingEdgeDebounce(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
-	// Use a debounce long enough that two writes spaced < debounce apart
-	// coalesce into one broadcast.
+	// Use a debounce long enough that writes spaced < debounce apart coalesce into one broadcast.
 	debounce := 200 * time.Millisecond
 	go func() { done <- watchTree(ctx, root, false, debounce, hub) }()
 
 	// Let the watcher register.
 	time.Sleep(100 * time.Millisecond)
 
-	// Two writes well within the debounce window — should produce
-	// exactly one broadcast containing both files.
+	// Writes well within the debounce window — should produce exactly one broadcast containing both files.
 	require.NoError(t, os.WriteFile(filepath.Join(root, "a.txt"), []byte("1"), 0o644))
 	time.Sleep(50 * time.Millisecond)
 	require.NoError(t, os.WriteFile(filepath.Join(root, "b.txt"), []byte("2"), 0o644))
@@ -166,8 +159,7 @@ func TestWatchTreeTrailingEdgeDebounce(t *testing.T) {
 		t.Fatal("no broadcast after writes")
 	}
 
-	// Gather filenames from the batch so we can assert on them regardless
-	// of event order/duplicates.
+	// Gather filenames from the batch so we can assert on them regardless of event order/duplicates.
 	names := set.New[string]()
 	for _, ev := range batch {
 		names.Add(ev.Path)
@@ -176,7 +168,7 @@ func TestWatchTreeTrailingEdgeDebounce(t *testing.T) {
 	assert.True(t, names.Contains("b.txt"), "expected b.txt in batch, got %v", batch)
 
 	// And no second broadcast should land within another full debounce
-	// — because the two writes were coalesced.
+	// — because both writes were coalesced.
 	select {
 	case extra := <-sub:
 		t.Fatalf("got unexpected second broadcast: %v", extra)

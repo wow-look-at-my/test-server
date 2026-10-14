@@ -8,18 +8,14 @@ import (
 )
 
 // safeFS is an http.FileSystem that refuses to serve any file whose real
-// on-disk path (after resolving symlinks) is not inside root. This prevents
-// `ln -s /etc/passwd foo` from leaking secrets when --follow-symlinks is
-// off.
+// on-disk path (after resolving symlinks) is not inside root.
 type safeFS struct {
 	root  string
 	inner http.Dir
 }
 
 func (s *safeFS) Open(name string) (http.File, error) {
-	// http.FileServer always passes slash-separated, cleaned paths starting
-	// with "/". Convert to a real filesystem path and verify it resolves
-	// inside root.
+	// http.FileServer always passes slash-separated, cleaned paths starting with "/".
 	rel := strings.TrimPrefix(filepath.FromSlash(name), string(filepath.Separator))
 	full := filepath.Join(s.root, rel)
 
@@ -34,7 +30,7 @@ func (s *safeFS) Open(name string) (http.File, error) {
 }
 
 // resolveWithin returns the fully symlink-resolved absolute path of p.
-// Non-existent leaves are okay: we resolve the deepest existing ancestor
+// Non-existent leaves are okay. We resolve the deepest existing ancestor
 // and reattach the unresolved tail, so 404s still work for paths that
 // don't exist yet.
 func resolveWithin(p string) (string, error) {
@@ -71,7 +67,7 @@ func isWithin(root, p string) bool {
 	}
 	pClean, err := filepath.EvalSymlinks(p)
 	if err != nil {
-		// p may not exist; walk up to the first existing ancestor and resolve that
+		// p may not exist.
 		pClean = filepath.Clean(p)
 		ancestor := pClean
 		var tail []string

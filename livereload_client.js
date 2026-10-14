@@ -12,12 +12,10 @@
 					}
 				}
 			} catch (err) {
-				/* Non-JSON payload — fall through and reload anyway. */
 			}
 			location.reload();
 		};
 		es.onerror = function () {
-			/* EventSource auto-reconnects */
 		};
 	} catch (e) {
 		console.warn("livereload: " + e);

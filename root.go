@@ -29,9 +29,7 @@ type config struct {
 	noTranspile    bool
 }
 
-// rootCfg is the shared config populated by cobra flag parsing. It's a
-// package-level var because cobra's Var*-style flag binding needs a
-// pointer that outlives flag registration.
+// rootCfg is the shared config populated by cobra flag parsing.
 var rootCfg config
 
 // rootCmd is the only command this binary has — the server itself.
@@ -78,29 +76,22 @@ func runRootCmd(cmd *cobra.Command, _ []string) error {
 }
 
 func registerMimeTypes() {
-	// Go's default mime table is missing a couple of extensions that matter
-	// for modern web apps. Register them explicitly.
+	// Go's default mime table is missing a couple of extensions that matter for modern web apps. Register them explicitly.
 	_ = mime.AddExtensionType(".wasm", "application/wasm")
 	_ = mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
 	_ = mime.AddExtensionType(".map", "application/json; charset=utf-8")
 
-	// TypeScript sources. The OS mime table maps these to something useless
-	// for the web (.ts -> video/mp2t or, on some systems,
-	// text/vnd.trolltech.linguist; .mts -> model/vnd.mts; .tsx/.cts unknown),
-	// so browsers reject them with a strict MIME-type error when they're
-	// loaded as <script type="module">. Serve the whole TypeScript family as
-	// JavaScript so module loading works. AddExtensionType runs after the OS
-	// table is loaded, so these explicit entries win.
+	// TypeScript sources.
 	_ = mime.AddExtensionType(".ts", "text/javascript; charset=utf-8")
 	_ = mime.AddExtensionType(".tsx", "text/javascript; charset=utf-8")
 	_ = mime.AddExtensionType(".mts", "text/javascript; charset=utf-8")
 	_ = mime.AddExtensionType(".cts", "text/javascript; charset=utf-8")
 }
 
-// run starts the file server, watcher, and optionally the browser. It
-// blocks until ctx is cancelled or the HTTP server returns an error. The
-// opener argument is injected so tests can verify (or suppress) browser
-// launching without actually spawning a process.
+// run starts the file server, watcher, and optionally the browser. It blocks
+// until ctx is cancelled or the HTTP server returns an error. The opener
+// argument is injected so tests can verify (or suppress) browser launching
+// without spawning a process.
 func run(ctx context.Context, cfg config, root string, opener func(string)) error {
 	hub := newReloadHub()
 	srv := newServer(root, cfg.followSymlinks, hub, !cfg.noLivereload, !cfg.noTranspile)
@@ -119,8 +110,7 @@ func run(ctx context.Context, cfg config, root string, opener func(string)) erro
 
 	watcherDone := make(chan struct{})
 	if cfg.noLivereload {
-		// Skip the watcher entirely. Close the channel so the
-		// shutdown-path <-watcherDone below doesn't deadlock.
+		// Skip the watcher entirely. Close the channel so the shutdown-path <-watcherDone below doesn't deadlock.
 		close(watcherDone)
 	} else {
 		go func() {
