@@ -1,3 +1,5 @@
+// pollInterval is how often a pollWatcher rescans.
+
 package main
 
 import (
