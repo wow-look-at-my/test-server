@@ -2,32 +2,65 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
 )
 
-// watchTree walks the tree rooted at root, registers every directory with
-// fsnotify, and broadcasts a reload to hub whenever anything changes. New
-// directories discovered at runtime are automatically added to the watch
-// set. Events are debounced so a batch of saves produces one reload.
+// pollInterval is how often a pollWatcher rescans.
+const pollInterval = 100 * time.Millisecond
+
+// treeWatcher is the part of a filesystem watcher that runWatcher drives.
+type treeWatcher struct {
+	Events <-chan fsnotify.Event
+	Errors <-chan error
+	Add    func(path string) error
+	Close  func() error
+}
+
+// openWatcher returns the watcher from open, or a pollWatcher when the kernel
+// has no inotify. A cosmo binary always compiles fsnotify's inotify backend,
+// so it reaches this ENOSYS when it runs on a macOS or Windows host.
+func openWatcher(open func() (*fsnotify.Watcher, error), interval time.Duration) (*treeWatcher, error) {
+	w, err := open()
+	if errors.Is(err, syscall.ENOSYS) {
+		log.Printf("test-server: no inotify on this host, polling for changes every %s", interval)
+		p := newPollWatcher(interval)
+		return &treeWatcher{p.Events, p.Errors, p.Add, p.Close}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &treeWatcher{w.Events, w.Errors, w.Add, w.Close}, nil
+}
+
+// watchTree watches the tree rooted at root until ctx ends. See runWatcher.
+func watchTree(ctx context.Context, root string, followSymlinks bool, debounce time.Duration, hub *reloadHub) error {
+	w, err := openWatcher(fsnotify.NewWatcher, pollInterval)
+	if err != nil {
+		return fmt.Errorf("new watcher: %w", err)
+	}
+	defer w.Close()
+	return runWatcher(ctx, w, root, followSymlinks, debounce, hub)
+}
+
+// runWatcher walks the tree rooted at root, registers every directory with w,
+// and broadcasts a reload to hub whenever anything changes. New directories
+// discovered at runtime are automatically added to the watch set. Events are
+// debounced so a batch of saves produces one reload.
 //
 // Debounce is trailing-edge: the timer resets on every incoming event, so
 // the broadcast fires `debounce` after events *stop*, not after the first
 // event. The broadcast carries the list of changed files accumulated over
 // the window — paths relative to root, forward-slash separated.
-func watchTree(ctx context.Context, root string, followSymlinks bool, debounce time.Duration, hub *reloadHub) error {
-	w, err := fsnotify.NewWatcher()
-	if err != nil {
-		return fmt.Errorf("new watcher: %w", err)
-	}
-	defer w.Close()
-
+func runWatcher(ctx context.Context, w *treeWatcher, root string, followSymlinks bool, debounce time.Duration, hub *reloadHub) error {
 	addDir := func(dir string) {
 		if err := w.Add(dir); err != nil {
 			log.Printf("watch add %s: %v", dir, err)

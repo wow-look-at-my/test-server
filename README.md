@@ -49,7 +49,7 @@ test-server
 
 ### Live reload
 
-The server watches every directory under the cwd (minus `.git` and `node_modules`) with `fsnotify`. Events are batched over a trailing-edge debounce window (default `250ms`, configurable with `--reload-debounce`): the window resets on every new event. The reload fires after writes stop, not on the first event. The batched change list is broadcast as a Server-Sent Event, for example:
+The server watches every directory under the cwd (minus `.git` and `node_modules`) with `fsnotify`. On a host with no inotify. This is which is where the cosmo binary runs on macOS and Windows, it rescans those directories every `100ms` and logs that it is polling. Events are batched over a trailing-edge debounce window (default `250ms`, configurable with `--reload-debounce`): the window resets on every new event. The reload fires after writes stop, not on the first event. The batched change list is broadcast as a Server-Sent Event, for example:
 
 ```
 data: {"changes":[{"path":"index.html","op":"WRITE"}]}
@@ -80,6 +80,7 @@ transpile.go    on-the-fly TypeScript -> JavaScript (esbuild)
 livereload.go   SSE hub, HTML injection, reloadHub
 safefs.go       symlink-containment http.FileSystem
 watcher.go      recursive fsnotify tree + debounce
+pollwatcher.go  directory-listing watcher for hosts with no inotify
 browser.go      per-OS browser launcher
 ```
 
