@@ -1,3 +1,5 @@
+// tsLoaders maps a TypeScript-family file extension to the esbuild loader that transpiles it to JavaScript.
+
 package main
 
 import (

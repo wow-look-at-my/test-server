@@ -1,3 +1,5 @@
+// reloadEvent is one changed-file notification sent to browser clients.
+
 package main
 
 import (

@@ -1,3 +1,5 @@
+// browserCommand returns the argv used to open url in the user's default browser on the current OS.
+
 package main
 
 import (
@@ -19,9 +21,8 @@ func browserCommand(goos, url string) []string {
 	}
 }
 
-// browserStarter actually launches the subprocess. It's a package variable
-// so tests can swap in a stub that records invocations without spawning
-// anything real.
+// browserStarter launches the subprocess. It's a package variable so tests
+// can swap in a stub that records invocations without spawning anything real.
 var browserStarter = func(argv []string) error {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	if err := cmd.Start(); err != nil {

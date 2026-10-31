@@ -1,3 +1,5 @@
+// config holds the resolved flag values for a single test-server run.
+
 package main
 
 import (

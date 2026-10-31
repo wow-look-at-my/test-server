@@ -1,3 +1,5 @@
+// server is the top-level HTTP handler: it sets cross-origin-isolation.
+
 package main
 
 import (
@@ -53,8 +55,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Transpile TypeScript sources to JavaScript on the fly. serveTranspiledTS
-	// returns true if it handled the request (the URL names an existing.
+	// Transpile TypeScript sources to JavaScript on the fly.
 	if s.transpileEnabled && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 		if s.serveTranspiledTS(w, r) {
 			return

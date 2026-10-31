@@ -1,3 +1,5 @@
+// safeFS is an http.FileSystem that refuses to serve any file whose real on-disk path (after resolving symlinks) is not inside root.
+
 package main
 
 import (
