@@ -1,3 +1,5 @@
+// livereload.go holds reloadEvent.
+
 package main
 
 import (

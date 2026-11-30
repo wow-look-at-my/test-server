@@ -1,3 +1,5 @@
+// transpile.go holds tsLoaders.
+
 package main
 
 import (

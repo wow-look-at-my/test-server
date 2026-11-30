@@ -5,7 +5,7 @@ A trivial static file server for local web development. Run it inside a director
 ## Features
 
 - Serves the current working directory (recursively) over plain HTTP.
-- **TypeScript transpilation** — requests for `.ts`, `.tsx`, `.mts`, and `.cts` are transpiled to JavaScript on the fly (via [esbuild]), served as `text/javascript` with an inline source map. So `<script type="module" src="app.ts">` just works — no build step, no `tsc`, no `node_modules`. Disable with `--no-transpile` to serve the raw `.ts` bytes instead. Import specifiers are left untouched, so `import './dep.ts'` resolves to `/dep.ts`, which is transpiled the same way. Compile errors are surfaced in the browser console (the response is a JS module that logs and throws the error).
+- **TypeScript transpilation** — requests are transpiled to JavaScript on the fly (via [esbuild]), served as `text/javascript` with an inline source map. So `<script type="module" src="app.ts">` just works — no build step, no `tsc`, no `node_modules`. Disable with `--no-transpile` to serve the raw `.ts` bytes instead. Import specifiers are left untouched, so `import './dep.ts'` resolves to `/dep.ts`, which is transpiled the same way. Compile errors are surfaced in the browser console (the response is a JS module that logs and throws the error).
 - **Live reload** — any file change under the cwd triggers a browser refresh. Implemented via Server-Sent Events + a tiny injected `<script>` tag. It works in any HTML page without you touching your code.
 - **Cross-origin isolation headers** set on every response:
   - `Cross-Origin-Opener-Policy: same-origin`
@@ -15,7 +15,7 @@ A trivial static file server for local web development. Run it inside a director
 - **CORS proxy** — `fetch('/__proxy/https://api.example.com/data')` forwards the request to that URL and returns the response with permissive CORS headers. So a page can call an API that sends no CORS headers of its own. Disable with `--no-cors-proxy`.
 - **No caching** (`Cache-Control: no-store, must-revalidate`) so refreshes actually refresh.
 - **Symlink containment** — by default, symlinks that resolve outside the cwd return `404`. Pass `--follow-symlinks` to allow them.
-- **Correct MIME types** for `.wasm`, `.mjs`, and `.map` (and `.ts` family when served raw under `--no-transpile`).
+- **Correct MIME types** (and `.ts` family when served raw under `--no-transpile`).
 - Opens your default browser on startup (disable with `--no-open-browser`).
 - Picks a free port by default (override with `--port`).
 - Graceful shutdown on `Ctrl-C`.
@@ -73,7 +73,7 @@ The server watches every directory under the cwd (minus `.git` and `node_modules
 data: {"changes":[{"path":"index.html","op":"WRITE"}]}
 ```
 
-Paths are relative to the serve root (forward-slash separated). The op string is a `|`-joined list of the fsnotify bits that triggered the event (`CREATE`, `WRITE`, `REMOVE`, `RENAME`, `CHMOD`). Pages pick up the event via an injected `<script>` tag and call `location.reload()`. Both the server console and the browser console log each changed file so you can see exactly what caused a reload.
+Paths are relative to the serve root (forward-slash separated). The op string is a `|`-joined list of the fsnotify bits that triggered the event. Pages pick up the event via an injected `<script>` tag and call `location.reload()`. Both the server console and the browser console log each changed file so you can see exactly what caused a reload.
 
 The injected tag is only added to responses with `Content-Type: text/html`, right before `</body>` (or at the end if there is not one). Non-HTML responses are passed through untouched.
 
