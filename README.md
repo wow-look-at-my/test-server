@@ -12,6 +12,7 @@ A trivial static file server for local web development. Run it inside a director
   - `Cross-Origin-Embedder-Policy: credentialless` (unlocks `SharedArrayBuffer` while still loading cross-origin assets such as CDN stylesheets and scripts. `require-corp` will block them)
   - `Cross-Origin-Resource-Policy: cross-origin`
 - **Permissive CORS** for local testing (`Access-Control-Allow-Origin: *`, etc.) plus `Access-Control-Allow-Private-Network: true`.
+- **CORS proxy** — `fetch('/__proxy/https://api.example.com/data')` forwards the request to that URL and returns the response with permissive CORS headers. So a page can call an API that sends no CORS headers of its own. Disable with `--no-cors-proxy`.
 - **No caching** (`Cache-Control: no-store, must-revalidate`) so refreshes actually refresh.
 - **Symlink containment** — by default, symlinks that resolve outside the cwd return `404`. Pass `--follow-symlinks` to allow them.
 - **Correct MIME types** for `.wasm`, `.mjs`, and `.map` (and `.ts` family when served raw under `--no-transpile`).
@@ -45,7 +46,24 @@ test-server
 | `--reload-debounce D`  | `250ms`     | Trailing-edge debounce window for live-reload file-change batching.      |
 | `--no-livereload`      | `false`     | Disable live reload (no watcher, no script injection, 404 `/__livereload`). |
 | `--no-transpile`       | `false`     | Disable on-the-fly TypeScript transpilation (serve `.ts/.tsx/.mts/.cts` raw). |
+| `--no-cors-proxy`      | `false`     | Disable the CORS proxy (404 `/__proxy/...`).                             |
 | `--version`            |             | Print the version and exit.                                              |
+
+### CORS proxy
+
+Put the full target URL after `/__proxy/`:
+
+```js
+const res = await fetch('/__proxy/https://api.example.com/v1/items?page=2', {
+	method: 'POST',
+	headers: { Authorization: 'Bearer ...' },
+	body: JSON.stringify({ name: 'x' }),
+});
+```
+
+The proxy forwards the method, the body and the request headers. It answers each preflight itself. It replaces the `Access-Control-*` headers of the upstream with permissive ones, exposes every response header to scripts, and drops `Set-Cookie`. A redirect from the upstream points back into the proxy. An unreachable upstream gives `502`.
+
+The proxy reaches every host that your machine reaches, for every client that reaches the server. Keep the default `127.0.0.1` bind, or pass `--no-cors-proxy`, on a network you do not trust.
 
 ### Live reload
 
@@ -76,6 +94,7 @@ The resulting binary lands in `./build/test-server`.
 ```
 main.go         flag parsing, run() entry point
 server.go       top-level handler, headers, routing
+cors_proxy.go   /__proxy/<url> CORS proxy
 transpile.go    on-the-fly TypeScript -> JavaScript (esbuild)
 livereload.go   SSE hub, HTML injection, reloadHub
 safefs.go       symlink-containment http.FileSystem
