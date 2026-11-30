@@ -1,3 +1,5 @@
+// root.go holds config.
+
 package main
 
 import (

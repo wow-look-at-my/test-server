@@ -1,3 +1,5 @@
+// server.go holds server.
+
 package main
 
 import (
@@ -14,7 +16,7 @@ type server struct {
 	livereloadEnabled bool
 	transpileEnabled  bool
 	corsProxyEnabled  bool
-	hub              *reloadHub
+	hub               *reloadHub
 	fs                http.FileSystem
 	fileServer        http.Handler
 }
