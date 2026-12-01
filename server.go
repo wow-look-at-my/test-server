@@ -1,9 +1,12 @@
+// server.go holds server.
+
 package main
 
 import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 )
 
 // server is the top-level HTTP handler: it sets cross-origin-isolation.
@@ -12,6 +15,7 @@ type server struct {
 	followSymlinks    bool
 	livereloadEnabled bool
 	transpileEnabled  bool
+	corsProxyEnabled  bool
 	hub               *reloadHub
 	fs                http.FileSystem
 	fileServer        http.Handler
@@ -27,6 +31,7 @@ func newServer(root string, followSymlinks bool, hub *reloadHub, livereloadEnabl
 		followSymlinks:    followSymlinks,
 		livereloadEnabled: livereloadEnabled,
 		transpileEnabled:  transpileEnabled,
+		corsProxyEnabled:  true,
 		hub:               hub,
 		fs:                fs,
 		fileServer:        http.FileServer(fs),
@@ -37,7 +42,16 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	setCommonHeaders(w)
 
 	if r.Method == http.MethodOptions {
+		// "*" does not cover Authorization, so name the requested headers.
+		if h := r.Header.Get("Access-Control-Request-Headers"); h != "" {
+			w.Header().Set("Access-Control-Allow-Headers", h)
+		}
 		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
+	if s.corsProxyEnabled && strings.HasPrefix(r.URL.Path, corsProxyPrefix) {
+		s.serveCORSProxy(w, r)
 		return
 	}
 
@@ -53,8 +67,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Transpile TypeScript sources to JavaScript on the fly. serveTranspiledTS
-	// returns true if it handled the request (the URL names an existing.
+	// Transpile TypeScript sources to JavaScript on the fly.
 	if s.transpileEnabled && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 		if s.serveTranspiledTS(w, r) {
 			return

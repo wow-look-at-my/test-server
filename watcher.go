@@ -1,3 +1,5 @@
+// watcher.go holds watchTree.
+
 package main
 
 import (

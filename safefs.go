@@ -1,3 +1,5 @@
+// safefs.go holds safeFS.
+
 package main
 
 import (
